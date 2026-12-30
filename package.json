@@ -1,0 +1,8 @@
+{
+  "name": "rechnungstabelle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn many XRechnung, ZUGFeRD and Factur-X e-invoices into one Excel table, in the browser",
+  "license": "MIT",
+  "scripts": { "build": "node src/build.js https://rechnungstabelle.intirama.com" }
+}
