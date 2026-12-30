@@ -1,8 +1,30 @@
 {
   "name": "rechnungstabelle",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Turn many XRechnung, ZUGFeRD and Factur-X e-invoices into one Excel table, in the browser",
+  "description": "Turn many XRechnung, ZUGFeRD and Factur-X e-invoices into one Excel table: in the browser, on the command line or from an AI assistant",
   "license": "MIT",
-  "scripts": { "build": "node src/build.js https://rechnungstabelle.intirama.com" }
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "rechnungstabelle": "cli/rechnungstabelle.js",
+    "rechnungstabelle-mcp": "cli/mcp.js"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "0.9.12"
+  },
+  "scripts": {
+    "build": "node src/build.js https://rechnungstabelle.intirama.com",
+    "bundle": "node cli/bundle.js",
+    "test": "node tools/check-cli.js"
+  },
+  "files": [
+    "cli/core.js",
+    "cli/mcp.js",
+    "cli/rechnungstabelle.js",
+    "cli/version.json",
+    "src/assets/invoice.js",
+    "LICENSE"
+  ]
 }

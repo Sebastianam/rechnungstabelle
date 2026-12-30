@@ -1,26 +1,11 @@
 (function () {
   'use strict';
   const E = window.EInvoice, de = document.documentElement.lang === 'de', $ = (id) => document.getElementById(id);
-  const L = (d, e) => (de ? d : e), loc = de ? 'de-DE' : 'en-GB';
+  const { L, loc, m, notes, kind, sheets } = E.text(de);
   const el = (t, p, ...c) => { const n = document.createElement(t); for (const k in p || {}) k in n && k !== 'colSpan' ? (n[k] = p[k]) : n.setAttribute(k, p[k]); n.append(...c.filter((x) => x !== null && x !== undefined && x !== '')); return n; };
-  const F = { number: L('Rechnungsnummer', 'invoice number'), issued: L('Rechnungsdatum', 'invoice date'), seller: L('Name des Verkäufers', 'seller name'), buyer: L('Name des Käufers', 'buyer name'), currency: L('Währung', 'currency'), gross: L('Bruttobetrag', 'gross amount'), sellerTax: L('USt-IdNr. oder Steuernummer des Verkäufers', 'seller VAT ID or tax number') };
   const ERR = { encrypted: L('Das PDF ist verschlüsselt und kann nicht gelesen werden.', 'The PDF is encrypted and cannot be read.'), noxml: L('Dieses PDF enthält keine lesbaren Rechnungsdaten. Es ist vermutlich ein normales PDF und keine E-Rechnung.', 'This PDF has no readable invoice data. It is probably an ordinary PDF, not an e-invoice.'), badxml: L('Die XML-Datei ist beschädigt oder unvollständig.', 'The XML file is damaged or incomplete.'), notinvoice: L('Die Datei ist keine Rechnung im Format UBL, CII oder ZUGFeRD.', 'The file is not a UBL, CII or ZUGFeRD invoice.'), big: L('Die Datei ist größer als 25 MB.', 'The file is larger than 25 MB.') };
-  const m = (n, cur) => { if (n === null || n === undefined) return '–'; const s = E.r2(n).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return cur ? s + ' ' + cur : s; };
   const d = (s) => (s ? s.split('-').reverse().join(de ? '.' : '/') : '–');
   const q = (n) => (n === null ? '' : n.toLocaleString(loc, { maximumFractionDigits: 6 }));
-  const say = (i) => ({
-    missing: () => L('Angabe fehlt: ', 'Missing: ') + F[i.a],
-    lines: () => L(`Die Positionen ergeben ${m(i.a)}, angegeben sind ${m(i.b)}.`, `Line items add up to ${m(i.a)}, but the invoice says ${m(i.b)}.`),
-    net: () => L(`Positionen mit Zu- und Abschlägen ergeben netto ${m(i.a)}, angegeben sind ${m(i.b)}.`, `Lines with allowances and charges give a net of ${m(i.a)}, but the invoice says ${m(i.b)}.`),
-    gross: () => L(`Netto plus Steuer ergibt ${m(i.a)}, angegeben sind brutto ${m(i.b)}.`, `Net plus tax is ${m(i.a)}, but the invoice says ${m(i.b)} gross.`),
-    vat: () => L(`Die Steuerbeträge ergeben ${m(i.a)}, angegeben sind ${m(i.b)}.`, `The tax amounts add up to ${m(i.a)}, but the invoice says ${m(i.b)}.`),
-    payable: () => L(`Als Zahlbetrag ergibt sich ${m(i.a)}, angegeben sind ${m(i.b)}.`, `The amount due works out as ${m(i.a)}, but the invoice says ${m(i.b)}.`),
-    iban: () => L(`Die Prüfziffer der IBAN ${i.a} stimmt nicht.`, `The check digits of IBAN ${i.a} are wrong.`),
-    dup: () => L(`Gleicher Verkäufer und gleiche Nummer wie in ${i.a}. Möglicherweise doppelt.`, `Same seller and number as ${i.a}. Possibly a duplicate.`),
-    bank: () => L(`Andere Bankverbindung als in ${i.a}. Vor der Zahlung beim Lieferanten nachfragen, über eine bekannte Telefonnummer.`, `Different bank account from ${i.a}. Check with the supplier before paying, using a phone number you already have.`),
-  }[i.code]());
-  const notes = (v) => [...v.issues, ...v.cross].map(say);
-  const kind = (v) => (v.credit ? L('Gutschrift/Korrektur', 'Credit note') : L('Rechnung', 'Invoice'));
   let list = [], bad = [], busy = false;
 
   async function add(files) {
@@ -56,17 +41,6 @@
     $('dlg').showModal(); $('dlg').scrollTop = 0;
   }
 
-  function sheets() {
-    const c = (t, k, w) => ({ t, k: k || 's', w });
-    return [
-      { name: L('Rechnungen', 'Invoices'), cols: [c(L('Rechnungsnummer', 'Invoice number'), 's', 20), c(L('Art', 'Kind'), 's', 20), c(L('Rechnungsdatum', 'Invoice date'), 'd'), c(L('Lieferdatum', 'Delivery date'), 'd'), c(L('Fällig am', 'Due date'), 'd'), c(L('Verkäufer', 'Seller'), 's', 32), c(L('USt-IdNr. Verkäufer', 'Seller VAT ID'), 's', 20), c(L('Steuernr. Verkäufer', 'Seller tax no.'), 's', 20), c(L('Käufer', 'Buyer'), 's', 32), c(L('Währung', 'Currency')), c(L('Netto', 'Net'), 'n'), c(L('Umsatzsteuer', 'VAT'), 'n'), c(L('Brutto', 'Gross'), 'n'), c(L('Bereits gezahlt', 'Already paid'), 'n'), c(L('Zahlbetrag', 'Amount due'), 'n'), c('IBAN', 's', 28), c(L('Verwendungszweck', 'Payment reference'), 's', 24), c(L('Käuferreferenz', 'Buyer reference'), 's', 20), c(L('Bestellnummer', 'Order number'), 's', 18), c(L('Hinweise', 'Notes'), 's', 50), c(L('Datei', 'File'), 's', 36)],
-        rows: list.map((v) => [v.number, kind(v), v.issued, v.delivered, v.due, v.seller.name, v.seller.vat, v.seller.taxno, v.buyer.name, v.currency, v.net, v.tax, v.gross, v.prepaid, v.payable, v.ibans.join(', '), v.payRef, v.buyerRef, v.orderRef, notes(v).join(' '), v.file]) },
-      { name: L('Positionen', 'Line items'), cols: [c(L('Rechnungsnummer', 'Invoice number'), 's', 20), c(L('Verkäufer', 'Seller'), 's', 32), c(L('Rechnungsdatum', 'Invoice date'), 'd'), c(L('Pos.', 'No.')), c(L('Artikelnr.', 'Item no.')), c(L('Bezeichnung', 'Item'), 's', 40), c(L('Beschreibung', 'Description'), 's', 40), c(L('Menge', 'Quantity'), 'q'), c(L('Einheit', 'Unit code')), c(L('Einzelpreis', 'Unit price'), 'q'), c(L('Preis je Menge', 'Price per quantity'), 'q'), c(L('USt. %', 'VAT %'), 'q'), c(L('Netto', 'Net'), 'n'), c(L('Währung', 'Currency')), c(L('Datei', 'File'), 's', 36)],
-        rows: list.flatMap((v) => v.lines.map((l) => [v.number, v.seller.name, v.issued, l.id, l.art, l.name, l.desc, l.qty, l.unit, l.price, l.base, l.rate, l.net, v.currency, v.file])) },
-      { name: L('Umsatzsteuer', 'VAT'), cols: [c(L('Rechnungsnummer', 'Invoice number'), 's', 20), c(L('Verkäufer', 'Seller'), 's', 32), c(L('Rechnungsdatum', 'Invoice date'), 'd'), c(L('Kategorie', 'Category')), c(L('USt. %', 'VAT %'), 'q'), c(L('Bemessungsgrundlage', 'Taxable amount'), 'n', 20), c(L('Steuer', 'Tax'), 'n'), c(L('Währung', 'Currency')), c(L('Datei', 'File'), 's', 36)],
-        rows: list.flatMap((v) => v.vat.map((t) => [v.number, v.seller.name, v.issued, t.cat, t.rate, t.basis, t.tax, v.currency, v.file])) },
-    ];
-  }
   function save(blob, name) { const u = URL.createObjectURL(blob), a = el('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); }
   const stamp = () => new Date().toLocaleDateString('sv-SE');
 
@@ -77,9 +51,9 @@
   const Z = $('drop'); ['dragover', 'dragenter'].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); Z.classList.add('on'); }));
   document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) Z.classList.remove('on'); });
   document.addEventListener('drop', (e) => { e.preventDefault(); Z.classList.remove('on'); if (e.dataTransfer.files.length) add(e.dataTransfer.files); });
-  $('xlsx').onclick = () => save(E.xlsx(sheets()), `${L('rechnungen', 'invoices')}-${stamp()}.xlsx`);
-  $('csv').onclick = () => save(E.csv(sheets()[0], de), `${L('rechnungen', 'invoices')}-${stamp()}.csv`);
-  $('csv2').onclick = () => save(E.csv(sheets()[1], de), `${L('positionen', 'line-items')}-${stamp()}.csv`);
+  $('xlsx').onclick = () => save(E.xlsx(sheets(list)), `${L('rechnungen', 'invoices')}-${stamp()}.xlsx`);
+  $('csv').onclick = () => save(E.csv(sheets(list)[0], de), `${L('rechnungen', 'invoices')}-${stamp()}.csv`);
+  $('csv2').onclick = () => save(E.csv(sheets(list)[1], de), `${L('positionen', 'line-items')}-${stamp()}.csv`);
   $('clear').onclick = () => { list = []; bad = []; draw(); $('files').focus(); };
   $('close').onclick = () => $('dlg').close(); $('print').onclick = () => window.print();
 })();

@@ -35,7 +35,7 @@ assert '<f>' not in s;assert '<v>142.21</v>' in s;print(len(z.namelist()))`, x])
     const fs2 = [...fx].map((f) => ({ name: f + '.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(S, 'FX', f + '.pdf')) })), t = Date.now(); await p.setInputFiles('#files', fs2); await p.waitForSelector(`#rows tr:nth-child(${fs2.length})`); console.log(fs2.length, 'PDFs read in', Date.now() - t, 'ms');
   }
   const m = await open(360, 'dark');
-  for (const u of ['/', '/en/', '/xml-rechnung-oeffnen/', '/e-rechnung-2027/', '/datenschutz/', '/en/privacy/']) { await m.goto(B + u); await fits(m, u); }
+  for (const u of ['/', '/en/', '/xml-rechnung-oeffnen/', '/ki-assistent/', '/en/ai-assistant/', '/e-rechnung-2027/', '/datenschutz/', '/en/privacy/']) { await m.goto(B + u); await fits(m, u); }
   await m.goto(B + '/xml-rechnung-oeffnen/'); await m.click('#sample'); await m.waitForSelector('#rows tr:nth-child(4)'); await fits(m, 'xml page results'); await m.screenshot({ path: '/tmp/rt/xml.png', fullPage: true }); await m.click('#rows button'); assert.match(await m.textContent('#detail'), /B-1001/);
   await m.goto(B + '/en/'); await m.click('#sample'); await m.waitForSelector('#rows tr'); await fits(m, 'results'); await m.screenshot({ path: '/tmp/rt/phone.png' }); await m.click('#rows button'); await m.screenshot({ path: '/tmp/rt/phone-detail.png' });
   { assert.ok(await p.evaluate(() => fetch('/robots.txt').then(() => false, () => true)), 'CSP must block requests'); errs.splice(0, errs.length, ...errs.filter((e) => !/robots\.txt|Refused to connect|Content Security Policy|Fetch API/.test(e))); }
