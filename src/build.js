@@ -1,6 +1,6 @@
 // node build.js <https://host> -> ../site
 const fs = require('fs'), path = require('path'), B = process.argv[2], O = path.join(__dirname, '../site'), MAIL = 'rechnungstabelle@intirama.com';
-const V = require('crypto').createHash('sha1').update(['invoice.js', 'app.js', 'style.css'].map((f) => fs.readFileSync(path.join(__dirname, 'assets', f))).join()).digest('hex').slice(0, 8);
+const V = require('crypto').createHash('sha1').update(['invoice.js', 'app.js', 'style.css', 'fehler.js'].map((f) => fs.readFileSync(path.join(__dirname, 'assets', f))).join()).digest('hex').slice(0, 8);
 const page = (o) => { const de = o.lang === 'de', dir = path.join(O, o.url); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), `<!doctype html>
 <html lang="${o.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,10 +8,10 @@ const page = (o) => { const de = o.lang === 'de', dir = path.join(O, o.url); fs.
 <title>${o.title}</title><meta name="description" content="${o.desc}"><link rel="canonical" href="${B}${o.url}">
 ${o.alt ? `<link rel="alternate" hreflang="${o.lang}" href="${B}${o.url}"><link rel="alternate" hreflang="${de ? 'en' : 'de'}" href="${B}${o.alt}">\n` : ''}<meta property="og:title" content="${o.title}"><meta property="og:description" content="${o.desc}"><meta property="og:url" content="${B}${o.url}"><meta property="og:type" content="website">
 <link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/style.css?v=${V}"></head><body>
-<header><a href="${de ? '/' : '/en/'}">Rechnungstabelle</a>${de ? '<a href="/xml-rechnung-oeffnen/">XML öffnen</a><a href="/e-rechnung-2027/">E-Rechnung 2027</a>' : ''}${o.alt ? `<a href="${o.alt}" lang="${de ? 'en' : 'de'}">${de ? 'English' : 'Deutsch'}</a>` : ''}</header>
+<header><a href="${de ? '/' : '/en/'}">Rechnungstabelle</a>${de ? '<a href="/xml-rechnung-oeffnen/">XML öffnen</a><a href="/xrechnung-fehler/">Fehlercodes</a><a href="/e-rechnung-2027/">E-Rechnung 2027</a>' : ''}${o.alt ? `<a href="${o.alt}" lang="${de ? 'en' : 'de'}">${de ? 'English' : 'Deutsch'}</a>` : ''}</header>
 <main>${o.body}</main>
 <footer><a href="${de ? '/datenschutz/' : '/en/privacy/'}">${de ? 'Datenschutz' : 'Privacy'}</a><a href="mailto:${MAIL}">${MAIL}</a></footer>
-${o.app ? `<script src="/assets/invoice.js?v=${V}"></script><script src="/assets/app.js?v=${V}"></script>` : ''}</body></html>`); };
+${o.app ? `<script src="/assets/invoice.js?v=${V}"></script><script src="/assets/app.js?v=${V}"></script>` : ''}${o.js ? `<script src="/assets/${o.js}?v=${V}"></script>` : ''}</body></html>`); };
 
 const tool = (t) => `<div id="drop"><label for="files">${t.drop}</label><input id="files" type="file" multiple accept=".xml,.pdf,application/pdf,text/xml,application/xml"></div>
 <p><button type="button" id="sample">${t.sample}</button></p><p id="status" role="status"></p>
@@ -43,9 +43,21 @@ page({ lang: 'de', url: '/xml-rechnung-oeffnen/', app: true, title: 'XML-Rechnun
 ${tool(deTool)}
 <h2>Warum kommt die Rechnung als XML?</h2><p>Es handelt sich wahrscheinlich um eine XRechnung. Sie enthält nur Daten und kein Druckbild, deshalb zeigt ein Doppelklick meist unverständlichen Text. Seit 2025 dürfen Unternehmen in Deutschland anderen Unternehmen solche Rechnungen schicken, ohne vorher zu fragen. Ab 2027 müssen es viele. <a href="/e-rechnung-2027/">Wer ab wann muss</a></p>
 <h2>Was Sie mit der Datei tun sollten</h2><ol><li>Speichern Sie die XML-Datei. Sie ist die eigentliche Rechnung, ein Ausdruck ersetzt sie nicht.</li><li>Lesen Sie die Rechnung hier und vergleichen Sie Leistung, Betrag und Bankverbindung mit Ihrer Bestellung.</li><li>Ist die Bankverbindung neu? Rufen Sie den Lieferanten vor der Zahlung unter einer Nummer an, die Sie schon kennen.</li><li>Geben Sie die XML-Datei an Ihre Buchhaltung oder Steuerberatung weiter.</li></ol>
-<h2>Wenn sich die Datei nicht öffnen lässt</h2><ul><li>Das Programm liest Rechnungen in den Formaten UBL, CII, ZUGFeRD und Factur-X. Andere XML-Dateien, zum Beispiel Kontoauszüge, erkennt es nicht.</li><li>Ein ZUGFeRD-PDF können Sie auch mit jedem PDF-Programm ansehen. Hier lesen Sie die eingebetteten Daten.</li><li>Fehlt der Datei der Anfang oder das Ende, bitten Sie den Absender, sie noch einmal zu schicken.</li></ul>
+<h2>Wenn sich die Datei nicht öffnen lässt</h2><ul><li>Das Programm liest Rechnungen in den Formaten UBL, CII, ZUGFeRD und Factur-X. Andere XML-Dateien, zum Beispiel Kontoauszüge, erkennt es nicht.</li><li>Ein ZUGFeRD-PDF können Sie auch mit jedem PDF-Programm ansehen. Hier lesen Sie die eingebetteten Daten.</li><li>Hat ein Prüfprogramm die Datei abgelehnt, finden Sie die Bedeutung der Meldung unter <a href="/xrechnung-fehler/">XRechnung-Fehlercodes</a>.</li><li>Fehlt der Datei der Anfang oder das Ende, bitten Sie den Absender, sie noch einmal zu schicken.</li></ul>
 <h2>Datenschutz</h2><p>Die Datei wird in Ihrem Browser gelesen und nicht hochgeladen. Die Prüfung umfasst Summen und Pflichtangaben, ist aber keine amtliche Prüfung nach EN 16931 und keine Steuerberatung.</p>
 <p>Mehrere Rechnungen auf einmal? Die <a href="/">Rechnungstabelle</a> macht daraus eine Excel-Datei.</p>` });
+
+const F = require('./fehler'), esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const codes = (cs) => { const s = cs.map(F.show); if (cs[0].endsWith('*')) return 'BR-DEC-01 bis BR-DEC-28'; return s.join(', '); };
+const entry = ([cs, title, what, fix, ubl, cii]) => { const soft = cs.map((c) => F.soft[c]).find(Boolean);
+  return `<article id="${F.id(cs)}" data-codes="${cs.join(' ')}"><h3>${esc(title)}</h3><p class="codes">${codes(cs)}${soft ? ` · ${soft}` : ''}</p><p>${esc(what)}</p><p><strong>Lösung:</strong> ${esc(fix)}</p>${ubl ? `<p class="path">UBL: <code>${ubl}</code><br>CII: <code>${cii}</code></p>` : ''}</article>`; };
+page({ lang: 'de', url: '/xrechnung-fehler/', js: 'fehler.js', title: 'XRechnung-Fehlercodes: Bedeutung und Lösung (BR-DE-15 u. a.)', desc: 'Was bedeuten BR-DE-15, BR-CO-10 oder PEPPOL-EN16931-R010? Prüfbericht einfügen und Erklärung mit Lösung auf Deutsch lesen. Kostenlos.',
+  body: `<h1>XRechnung-Fehlercodes verstehen und beheben</h1><p class="lead">Ihre E-Rechnung wurde abgelehnt? Fügen Sie die Fehlermeldung oder den ganzen Prüfbericht ein. Sie sehen dann, was die Codes bedeuten und was zu tun ist.</p>
+<div id="find" hidden><label for="q">Fehlermeldung, Code oder Stichwort</label><textarea id="q" rows="4" spellcheck="false" placeholder="z. B. [BR-DE-15] Das Element &quot;Buyer reference&quot; (BT-10) muss übermittelt werden."></textarea><p id="hits" role="status"></p><p><small>Der Text bleibt in Ihrem Browser und wird nicht übertragen.</small></p></div>
+<h2>Wer muss den Fehler beheben?</h2><p>Haben Sie die Rechnung geschrieben, ändern Sie die Angaben in Ihrem Rechnungsprogramm und erzeugen Sie die Datei neu. Haben Sie die Rechnung bekommen, schicken Sie den Fehlercode an den Absender. Ändern Sie die XML-Datei nicht selbst.</p>
+${F.groups.map(([h, p, es]) => `<section class="grp"><h2>${h}</h2><p>${p}</p>${es.map(entry).join('\n')}</section>`).join('\n')}
+<h2>Rechnung ansehen</h2><p>Mit der <a href="/xml-rechnung-oeffnen/">XML-Ansicht</a> können Sie die Datei lesbar anzeigen und die Summen nachrechnen lassen. Eine amtliche Prüfung ist das nicht. Das offizielle Prüfprogramm für XRechnung ist der <a href="https://github.com/itplr-kosit/validator">KoSIT-Validator</a>.</p>
+<p><small>Stand: 30. Dezember 2026. Codes, Einstufung und Feldpfade sind mit den veröffentlichten Prüfregeln abgeglichen (<a href="https://github.com/itplr-kosit/xrechnung-schematron">XRechnung 3.0.2, Schematron 2.6.0</a> und <a href="https://github.com/ConnectingEurope/eInvoicing-EN16931">EN 16931, Version 1.3.17</a>). Die Erklärungen sind unsere eigenen und keine Steuerberatung. Bei Gutschriften in UBL heißen einige Elemente anders, zum Beispiel <code>cac:CreditNoteLine</code>. Fehlt ein Code? Schreiben Sie an <a href="mailto:${MAIL}">${MAIL}</a>.</small></p>` });
 
 const G = 'https://www.gesetze-im-internet.de/';
 page({ lang: 'de', url: '/e-rechnung-2027/', title: 'E-Rechnung ab 1. Januar 2027: Wer muss, wer noch nicht?', desc: 'Was sich 2027 bei der E-Rechnung in Deutschland ändert: Umsatzgrenze von 800.000 Euro, Ausnahmen und Fristen mit Verweis auf das Gesetz.',
@@ -79,6 +91,6 @@ page({ lang: 'en', url: '/en/privacy/', alt: '/datenschutz/', title: 'Privacy �
 fs.cpSync(path.join(__dirname, 'assets'), path.join(O, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(O, 'assets/icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0b6b45"/><path d="M8 9h16M8 16h16M8 23h16M15 9v14" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>');
 fs.writeFileSync(path.join(O, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${B}/sitemap.xml\n`);
-fs.writeFileSync(path.join(O, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/en/', '/xml-rechnung-oeffnen/', '/ki-assistent/', '/en/ai-assistant/', '/e-rechnung-2027/', '/datenschutz/', '/en/privacy/'].map((u) => `<url><loc>${B}${u}</loc></url>`).join('')}</urlset>`);
+fs.writeFileSync(path.join(O, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/en/', '/xml-rechnung-oeffnen/', '/xrechnung-fehler/', '/ki-assistent/', '/en/ai-assistant/', '/e-rechnung-2027/', '/datenschutz/', '/en/privacy/'].map((u) => `<url><loc>${B}${u}</loc></url>`).join('')}</urlset>`);
 fs.writeFileSync(path.join(O, '81fbe2b3b51ba6dd43e880290770d268.txt'), '81fbe2b3b51ba6dd43e880290770d268');
 require('./offline')(O, B, require('../package.json').version);

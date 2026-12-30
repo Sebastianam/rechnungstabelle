@@ -35,8 +35,14 @@ assert '<f>' not in s;assert '<v>142.21</v>' in s;print(len(z.namelist()))`, x])
     const fs2 = [...fx].map((f) => ({ name: f + '.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(S, 'FX', f + '.pdf')) })), t = Date.now(); await p.setInputFiles('#files', fs2); await p.waitForSelector(`#rows tr:nth-child(${fs2.length})`); console.log(fs2.length, 'PDFs read in', Date.now() - t, 'ms');
   }
   const m = await open(360, 'dark');
-  for (const u of ['/', '/en/', '/xml-rechnung-oeffnen/', '/ki-assistent/', '/en/ai-assistant/', '/e-rechnung-2027/', '/datenschutz/', '/en/privacy/']) { await m.goto(B + u); await fits(m, u); }
+  for (const u of ['/', '/en/', '/xml-rechnung-oeffnen/', '/xrechnung-fehler/', '/ki-assistent/', '/en/ai-assistant/', '/e-rechnung-2027/', '/datenschutz/', '/en/privacy/']) { await m.goto(B + u); await fits(m, u); }
   await m.goto(B + '/xml-rechnung-oeffnen/'); await m.click('#sample'); await m.waitForSelector('#rows tr:nth-child(4)'); await fits(m, 'xml page results'); await m.screenshot({ path: '/tmp/rt/xml.png', fullPage: true }); await m.click('#rows button'); assert.match(await m.textContent('#detail'), /B-1001/);
+  { await m.goto(B + '/xrechnung-fehler/'); const vis = () => m.$$eval('article', (a) => a.filter((x) => x.offsetParent).map((x) => x.id)), all = await vis(); assert.ok(all.length > 60);
+    const ask = async (t) => { await m.fill('#q', t); return vis(); };
+    assert.deepEqual(await ask('Error [BR-DE-15] Das Element fehlt\n[BR-CO-10]-Sum of ... val: BR-S-08, br-de-23-a; PEPPOL-EN16931-R043-1 BR-DEC-12 BR-XX-99 BR-02'), ['br-de-15', 'br-de-23-a', 'br-co-10', 'br-dec', 'br-s-08', 'br-01']);
+    assert.match(await m.textContent('#hits'), /6 Erklärungen gefunden\. Nicht in dieser Liste: PEPPOL-EN16931-R043-1, BR-XX-99\./); await fits(m, 'error search'); await m.screenshot({ path: '/tmp/rt/fehler.png' });
+    assert.deepEqual(await ask('leitweg'), ['br-de-15']); assert.deepEqual(await ask('qqqq'), []); assert.match(await m.textContent('#hits'), /Nichts gefunden/); assert.equal((await ask('')).length, all.length);
+    await p.goto(B + '/xrechnung-fehler/'); await p.screenshot({ path: '/tmp/rt/fehler-wide.png' }); }
   await m.goto(B + '/en/'); await m.click('#sample'); await m.waitForSelector('#rows tr'); await fits(m, 'results'); await m.screenshot({ path: '/tmp/rt/phone.png' }); await m.click('#rows button'); await m.screenshot({ path: '/tmp/rt/phone-detail.png' });
   { assert.ok(await p.evaluate(() => fetch('/robots.txt').then(() => false, () => true)), 'CSP must block requests'); errs.splice(0, errs.length, ...errs.filter((e) => !/robots\.txt|Refused to connect|Content Security Policy|Fetch API/.test(e))); }
   assert.deepEqual(errs, []); console.log('ui ok'); await br.close();
